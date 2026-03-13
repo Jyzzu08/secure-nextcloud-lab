@@ -147,7 +147,4 @@ El repositorio incluye un workflow basico de GitHub Actions (`.github/workflows/
 - GitHub: [@Jyzzu08](https://github.com/Jyzzu08)
 - Contact: `jyzzu08@users.noreply.github.com`
 
-## License
-
-MIT (`LICENSE`)
 
