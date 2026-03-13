@@ -11,7 +11,8 @@ Laboratorio de nube privada autoalojada con Nextcloud, OpenLDAP, Nginx con TLS, 
 - phpLDAPadmin: `http://localhost:8080`
 - Prometheus: `http://localhost:9090`
 - Grafana: `http://localhost:3000`
-- Project documentation (Word-compatible) / Documentacion del proyecto (compatible Word): `DOCUMENTACION_PROYECTO.rtf`
+- Project documentation (Word-compatible, ES): `DOCUMENTACION_PROYECTO.rtf`
+- Project documentation (Word-compatible, EN): `PROJECT_DOCUMENTATION_EN.rtf`
 
 ## English Guide
 
