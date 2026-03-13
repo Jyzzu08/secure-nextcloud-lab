@@ -38,7 +38,8 @@ jobs:
 
       - name: Ensure no insecure defaults remain
         run: |
-          if rg -n "ldappass|userPassword:\\s*1234|asir\.local|franciscomola" .; then
+          if grep -RInE "ldappass|userPassword:[[:space:]]*1234|asir\.local|franciscomola" . \
+            --exclude-dir=.git --exclude-dir=.github --exclude=.env; then
             echo "Insecure or legacy patterns found"
             exit 1
           fi
