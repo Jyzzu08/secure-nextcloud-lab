@@ -1,5 +1,5 @@
 import os
-import random
+import secrets
 import string
 import subprocess
 
@@ -27,7 +27,7 @@ FOLDERS_TO_CREATE = [
 
 def generate_strong_password(length=24):
     chars = string.ascii_letters + string.digits
-    return "".join(random.choice(chars) for _ in range(length))
+    return "".join(secrets.choice(chars) for _ in range(length))
 
 
 def create_structure():
@@ -121,7 +121,7 @@ DOMAIN_NAME={DOMAIN_NAME}
 # --- IMAGES (PINNED) ---
 OPENLDAP_IMAGE=osixia/openldap:1.5.0
 PHPLDAPADMIN_IMAGE=osixia/phpldapadmin:0.9.0
-MARIADB_IMAGE=mariadb:11.8
+MARIADB_IMAGE=mariadb:10.11
 NEXTCLOUD_IMAGE=nextcloud:28.0-fpm-alpine
 NGINX_IMAGE=nginx:1.26-alpine
 PROMETHEUS_IMAGE=prom/prometheus:v2.53.4
@@ -248,7 +248,11 @@ def main():
     configure_local_dns()
 
     print("\n[INFO] Setup finished.")
-    start_now = input("[?] Start Docker services now? (y/N): ").strip().lower()
+    try:
+        start_now = input("[?] Start Docker services now? (y/N): ").strip().lower()
+    except EOFError:
+        start_now = "n"
+        print("[INFO] Non-interactive session detected. Skipping automatic startup.")
     if start_now == "y":
         try:
             print("[INFO] Starting Docker Compose...")

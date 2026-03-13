@@ -1,0 +1,65 @@
+{\rtf1\ansi\deff0
+{\fonttbl{\f0 Calibri;}}
+\f0\fs24
+\b secure-nextcloud-lab\b0\par
+Documentacion funcional y tecnica para publicacion en GitHub\par
+\par
+\b 1. Resumen del proyecto\b0\par
+secure-nextcloud-lab es un laboratorio de nube privada autoalojada basado en Docker Compose. Integra Nextcloud como plataforma de archivos, OpenLDAP para identidad centralizada, Nginx con TLS para acceso seguro, Restic para copias cifradas y una pila de monitorizacion con Prometheus y Grafana.\par
+\par
+\b 2. Objetivo\b0\par
+El objetivo del proyecto es ofrecer un entorno reproducible para aprender, demostrar y validar competencias de administracion de sistemas, seguridad basica, backups y observabilidad en una arquitectura de servicios realista.\par
+\par
+\b 3. Alcance\b0\par
+Incluye:\par
+- Despliegue automatizado con setup.py y Docker Compose.\par
+- Servicio de nube privada (Nextcloud + MariaDB).\par
+- Directorio LDAP con usuarios demo configurables por variables de entorno.\par
+- HTTPS local mediante certificado autofirmado.\par
+- Copias de seguridad completas y restauracion con Restic.\par
+- Paneles y metricas con Prometheus, cAdvisor, Node Exporter y Grafana.\par
+\par
+No incluye:\par
+- Alta disponibilidad en produccion.\par
+- Certificados publicos de CA externa.\par
+- Hardening avanzado de sistema operativo.\par
+\par
+\b 4. Arquitectura y componentes\b0\par
+- Nextcloud: aplicacion principal para gestion de archivos y colaboracion.\par
+- MariaDB: base de datos de Nextcloud.\par
+- OpenLDAP: autenticacion y directorio de usuarios.\par
+- phpLDAPadmin: interfaz web de administracion LDAP.\par
+- Nginx: proxy inverso TLS para exponer Nextcloud por HTTPS.\par
+- Restic: backup cifrado de datos y exportaciones de servicios.\par
+- Prometheus + Grafana: recoleccion y visualizacion de metricas.\par
+\par
+\b 5. Flujo de uso recomendado\b0\par
+1) Ejecutar setup.py para generar estructura, secretos y certificados locales.\par
+2) Levantar servicios con docker compose --env-file .env up -d.\par
+3) Cargar usuarios LDAP demo con script/add_users_ldap.sh.\par
+4) Validar estado del laboratorio con script/check_system.sh.\par
+5) Ejecutar backups periodicos con script/full_backup.sh.\par
+6) Probar restauracion con script/restore.sh para asegurar recuperacion real.\par
+\par
+\b 6. Seguridad y buenas practicas\b0\par
+- El archivo .env se genera localmente y no debe versionarse.\par
+- Las credenciales demo LDAP son parametrizables y no deben usarse en produccion.\par
+- Se recomienda rotar credenciales antes de cualquier exposicion externa.\par
+- El workflow de CI valida sintaxis y configuracion minima para evitar regresiones.\par
+\par
+\b 7. Utilidad para quien descarga el repositorio\b0\par
+Este proyecto permite a estudiantes, docentes y perfiles junior practicar operaciones DevOps y SysAdmin en un entorno controlado, con una topologia clara y scripts listos para entender ciclo de vida completo: despliegue, comprobacion, backup, restore y limpieza.\par
+\par
+\b 8. Publico objetivo\b0\par
+- Estudiantes de ASIR y ciclos relacionados.\par
+- Personas que quieren aprender Docker Compose en un caso real.\par
+- Equipos que necesitan una base de laboratorio para practicas de continuidad.\par
+\par
+\b 9. Autor\b0\par
+Jesus Manzanero\par
+GitHub: @Jyzzu08\par
+Contacto: jyzzu08@users.noreply.github.com\par
+\par
+\b 10. Licencia\b0\par
+MIT. Revisar el archivo LICENSE del repositorio.\par
+}

@@ -11,6 +11,7 @@ Laboratorio de nube privada autoalojada con Nextcloud, OpenLDAP, Nginx con TLS, 
 - phpLDAPadmin: `http://localhost:8080`
 - Prometheus: `http://localhost:9090`
 - Grafana: `http://localhost:3000`
+- Project documentation (Word-compatible) / Documentacion del proyecto (compatible Word): `DOCUMENTACION_PROYECTO.rtf`
 
 ## English Guide
 
@@ -130,7 +131,8 @@ docker compose --env-file .env up -d
 
 Restore note:
 - Linux/WSL: run `sudo ./script/restore.sh` for full ownership correction.
-- Windows Git Bash test mode: `ALLOW_NON_ROOT_RESTORE=1 ./script/restore.sh` (ownership fix is skipped).
+- Windows Git Bash test mode: `ALLOW_NON_ROOT_RESTORE=1 ./script/restore.sh`.
+- If ownership correction cannot be verified in non-root mode, the script exits with warning code `2`.
 
 ## CI
 

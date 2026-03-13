@@ -8,9 +8,6 @@
 # =======================
 # BACKUPS
 # =======================
-backup/full/
-backup/restic/
-backup/tmp*/
 script/logs/
 
 # =======================
@@ -39,6 +36,9 @@ docker/ldap/config/*
 # Backup de Restic
 docker/backup/repo/*
 !docker/backup/repo/.gitkeep
+
+docker/backup/tmp/*
+!docker/backup/tmp/.gitkeep
 
 # Monitoring
 monitoring/grafana_data/*

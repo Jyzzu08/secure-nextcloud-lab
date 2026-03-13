@@ -31,9 +31,9 @@ services:
       - sclab_net
 
   db:
-    image: ${MARIADB_IMAGE:-mariadb:11.8}
+    image: ${MARIADB_IMAGE:-mariadb:10.11}
     container_name: sclab_mariadb
-    command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW
+    command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW --lower_case_table_names=1
     restart: unless-stopped
     volumes:
       - ./docker/nextcloud/db:/var/lib/mysql

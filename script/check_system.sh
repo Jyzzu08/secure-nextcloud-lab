@@ -1,8 +1,36 @@
 #!/bin/bash
 set -euo pipefail
 
-# shellcheck disable=SC1091
-source .env 2>/dev/null || true
+COMPOSE_ENV_FILE=".env"
+if [ ! -f "$COMPOSE_ENV_FILE" ]; then
+  echo "[ERROR] .env file not found in project root."
+  echo "        Run: python3 setup.py"
+  exit 1
+fi
+
+# shellcheck disable=SC1090
+source "$COMPOSE_ENV_FILE"
+
+: "${MYSQL_USER:?MYSQL_USER is required}"
+: "${MYSQL_PASSWORD:?MYSQL_PASSWORD is required}"
+: "${MYSQL_DATABASE:?MYSQL_DATABASE is required}"
+: "${LDAP_BASE_DN:?LDAP_BASE_DN is required}"
+: "${LDAP_ADMIN_PASSWORD:?LDAP_ADMIN_PASSWORD is required}"
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "[ERROR] docker command not found in PATH."
+  exit 1
+fi
+
+if ! command -v curl >/dev/null 2>&1; then
+  echo "[ERROR] curl command not found in PATH."
+  exit 1
+fi
+
+if ! docker info >/dev/null 2>&1; then
+  echo "[ERROR] Docker daemon is not running or is unreachable."
+  exit 1
+fi
 
 PROJECT_DIR="$(pwd)"
 DATE="$(date +%Y%m%d_%H%M%S)"
@@ -35,7 +63,7 @@ REQUIRED_SERVICES=(
   node_exporter
 )
 
-RUNNING_SERVICES="$(docker compose ps --status running --services)"
+RUNNING_SERVICES="$(docker compose --env-file "$COMPOSE_ENV_FILE" ps --status running --services)"
 for svc in "${REQUIRED_SERVICES[@]}"; do
   if echo "$RUNNING_SERVICES" | grep -qx "$svc"; then
     log "[OK] Service running: $svc"
@@ -45,7 +73,7 @@ for svc in "${REQUIRED_SERVICES[@]}"; do
   fi
 done
 
-docker compose ps --format "table {{.Service}}\t{{.Status}}\t{{.Ports}}" | tee -a "$LOG_FILE"
+docker compose --env-file "$COMPOSE_ENV_FILE" ps --format "table {{.Service}}\t{{.Status}}\t{{.Ports}}" | tee -a "$LOG_FILE"
 log ""
 
 log "[2/5] Testing MariaDB connectivity..."
@@ -58,7 +86,7 @@ fi
 log ""
 
 log "[3/5] Testing LDAP query..."
-BIND_DN="cn=admin,${LDAP_BASE_DN:-dc=cloudlab,dc=local}"
+BIND_DN="cn=admin,${LDAP_BASE_DN}"
 if docker exec sclab_openldap ldapsearch -x -D "$BIND_DN" -w "$LDAP_ADMIN_PASSWORD" -b "$LDAP_BASE_DN" -s base >/dev/null 2>&1; then
   log "[OK] LDAP query successful."
 else
@@ -68,7 +96,7 @@ fi
 log ""
 
 log "[4/5] Testing Nextcloud HTTPS endpoint..."
-MAX_WAIT_SECONDS="${NEXTCLOUD_MAX_WAIT_SECONDS:-600}"
+MAX_WAIT_SECONDS="${NEXTCLOUD_MAX_WAIT_SECONDS:-1200}"
 SLEEP_SECONDS=10
 ELAPSED=0
 HTTP_CODE=""
@@ -113,8 +141,10 @@ log ""
 log "==================================="
 if [ "$ERRORS" -eq 0 ]; then
   log "STATUS: HEALTHY"
+  log "==================================="
+  exit 0
 else
   log "STATUS: UNHEALTHY ($ERRORS error(s))"
+  log "==================================="
+  exit 1
 fi
-log "==================================="
-
