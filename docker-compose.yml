@@ -1,0 +1,187 @@
+services:
+  openldap:
+    image: ${OPENLDAP_IMAGE:-osixia/openldap:1.5.0}
+    container_name: sclab_openldap
+    environment:
+      LDAP_ORGANISATION: ${LDAP_ORGANISATION}
+      LDAP_DOMAIN: ${LDAP_DOMAIN}
+      LDAP_ADMIN_PASSWORD: ${LDAP_ADMIN_PASSWORD}
+      LDAP_TLS: "false"
+    volumes:
+      - ./docker/ldap/data:/var/lib/ldap
+      - ./docker/ldap/config:/etc/ldap/slapd.d
+    ports:
+      - "389:389"
+    restart: unless-stopped
+    networks:
+      - sclab_net
+
+  phpldapadmin:
+    image: ${PHPLDAPADMIN_IMAGE:-osixia/phpldapadmin:0.9.0}
+    container_name: sclab_phpldapadmin
+    environment:
+      PHPLDAPADMIN_LDAP_HOSTS: ${PHPLDAPADMIN_LDAP_HOSTS}
+      PHPLDAPADMIN_HTTPS: ${PHPLDAPADMIN_HTTPS}
+    ports:
+      - "${PHP_LDAPADMIN_PORT}:80"
+    depends_on:
+      - openldap
+    restart: unless-stopped
+    networks:
+      - sclab_net
+
+  db:
+    image: ${MARIADB_IMAGE:-mariadb:11.8}
+    container_name: sclab_mariadb
+    command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW
+    restart: unless-stopped
+    volumes:
+      - ./docker/nextcloud/db:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+    networks:
+      - sclab_net
+
+  nextcloud:
+    image: ${NEXTCLOUD_IMAGE:-nextcloud:28.0-fpm-alpine}
+    container_name: sclab_nextcloud
+    volumes:
+      - ./docker/nextcloud/html:/var/www/html
+      - ./docker/nextcloud/data:/var/www/html/data
+      - ./docker/nextcloud/config:/var/www/html/config
+    environment:
+      MYSQL_HOST: db
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD}
+      NEXTCLOUD_TRUSTED_DOMAINS: ${NEXTCLOUD_TRUSTED_DOMAINS}
+      NEXTCLOUD_TRUSTED_PROXIES: nginx
+      OVERWRITEPROTOCOL: https
+      OVERWRITEHOST: ${OVERWRITEHOST}
+      APACHE_DISABLE_REWRITE_IP: 1
+    depends_on:
+      - db
+      - openldap
+    restart: unless-stopped
+    networks:
+      - sclab_net
+
+  nginx:
+    image: ${NGINX_IMAGE:-nginx:1.26-alpine}
+    container_name: sclab_nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT}:80"
+      - "${HTTPS_PORT}:443"
+    volumes:
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./docker/nginx/certs:/etc/nginx/certs:ro
+      - ./docker/nextcloud/html:/var/www/html:ro
+    networks:
+      - sclab_net
+    depends_on:
+      - nextcloud
+
+  prometheus:
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus:v2.53.4}
+    container_name: sclab_prometheus
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./monitoring/prometheus/data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - sclab_net
+    restart: unless-stopped
+
+  cadvisor:
+    image: ${CADVISOR_IMAGE:-gcr.io/cadvisor/cadvisor:v0.49.1}
+    container_name: sclab_cadvisor
+    restart: unless-stopped
+    ports:
+      - "8085:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - sclab_net
+
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana:10.4.6}
+    container_name: sclab_grafana
+    user: "0"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_INSTALL_PLUGINS: grafana-piechart-panel,grafana-clock-panel
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+    volumes:
+      - ./monitoring/grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+    ports:
+      - "${GRAFANA_PORT}:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - sclab_net
+    restart: unless-stopped
+
+  node_exporter:
+    image: ${NODE_EXPORTER_IMAGE:-prom/node-exporter:v1.8.2}
+    container_name: sclab_node_exporter
+    restart: unless-stopped
+    ports:
+      - "9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.filesystem.ignored-mount-points=^/(sys|proc|dev|host|etc)($$|/)
+    networks:
+      - sclab_net
+
+  restic-backup:
+    build:
+      context: ./docker/backup/
+      dockerfile: Dockerfile_Restic
+    container_name: sclab_restic_backup
+    profiles:
+      - maintenance
+    restart: "no"
+    environment:
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD}
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY}
+      DB_HOST: db
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      DB_NAME: ${MYSQL_DATABASE}
+      BACKUP_PATH: /tmp/backup
+    volumes:
+      - ./docker/backup/repo:/mnt/restic_repo
+      - ./docker/nextcloud/html:/var/www/html:ro
+      - ./docker/nextcloud/config:/var/www/html/config:ro
+      - ./docker/nextcloud/data:/var/www/html/data:ro
+      - ./docker/ldap/config:/etc/ldap/slapd.d:ro
+      - ./docker/ldap/data:/var/lib/ldap:ro
+    networks:
+      - sclab_net
+    depends_on:
+      - db
+      - openldap
+      - nextcloud
+
+networks:
+  sclab_net:
+    driver: bridge
+

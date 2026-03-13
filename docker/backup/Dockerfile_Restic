@@ -1,0 +1,11 @@
+FROM alpine:3.20
+
+RUN apk update \
+    && apk add --no-cache restic mariadb-client bash \
+    && rm -rf /var/cache/apk/*
+
+RUN mkdir -p /mnt/restic_repo /app
+WORKDIR /app
+
+CMD ["sleep", "infinity"]
+
