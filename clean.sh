@@ -6,7 +6,11 @@ echo " Full workspace cleanup"
 echo "=========================================="
 
 echo "[1/4] Stopping Docker services..."
-docker compose down
+COMPOSE_ENV_FILE=".env"
+if [ ! -f "$COMPOSE_ENV_FILE" ]; then
+  COMPOSE_ENV_FILE=".env.example"
+fi
+docker compose --env-file "$COMPOSE_ENV_FILE" down
 
 echo "[2/4] Removing generated data directories..."
 rm_force() {
